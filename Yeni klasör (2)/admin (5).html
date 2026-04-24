@@ -1,0 +1,451 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<title>StringArt — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+ 
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getFirestore, collection, doc, setDoc, getDoc, getDocs,
+    updateDoc, deleteDoc, serverTimestamp, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+ 
+  const firebaseConfig = {
+  apiKey: "AIzaSyDVIeLvotw2jStpUId04TlwXBhnnm73kSQ",
+  authDomain: "string-art-studio-3a6eb.firebaseapp.com",
+  projectId: "string-art-studio-3a6eb",
+  storageBucket: "string-art-studio-3a6eb.firebasestorage.app",
+  messagingSenderId: "782964840911",
+  appId: "1:782964840911:web:b34193e46ebb269ed3daba",
+  measurementId: "G-X2Z8CNRMHF"
+};
+
+ 
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+  window._db=db; window._col=collection; window._doc=doc;
+  window._setDoc=setDoc; window._getDoc=getDoc; window._getDocs=getDocs;
+  window._upDoc=updateDoc; window._delDoc=deleteDoc;
+  window._ts=serverTimestamp; window._q=query; window._ob=orderBy;
+  window.dispatchEvent(new Event('fb-ready'));
+</script>
+ 
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a; --card:#141414; --card2:#1a1a1a;
+  --border:#222; --border2:#2a2a2a;
+  --accent:#e8a020; --accent2:#c8401a;
+  --green:#3dba7e; --red:#e05555; --blue:#4a9eff;
+  --text:#f5f0e8; --muted:#555; --muted2:#888;
+}
+html{height:100%;-webkit-text-size-adjust:100%;}
+body{min-height:100dvh;background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;padding-bottom:40px;}
+ 
+/* ── LOGIN ── */
+#pg-login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;}
+.login-inner{width:100%;max-width:380px;animation:up .4s ease both;}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+ 
+.logo-row{text-align:center;margin-bottom:32px;}
+.logo{font-family:'Playfair Display',serif;font-size:36px;font-weight:700;color:#fff;}
+.logo span{color:var(--accent);font-style:italic;}
+.logo-badge{display:inline-block;margin-top:8px;font-size:9px;letter-spacing:2.5px;text-transform:uppercase;padding:4px 12px;border:1px solid var(--border2);color:var(--muted2);}
+ 
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+ 
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.field input,.field select{
+  width:100%;font-family:'DM Mono',monospace;font-size:15px;
+  background:#0f0f0f;border:1.5px solid var(--border);color:var(--text);
+  padding:13px 14px;border-radius:10px;outline:none;
+  transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;
+}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,160,32,.1);}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;}
+ 
+.btn{
+  font-family:'DM Mono',monospace;font-size:12px;font-weight:500;
+  letter-spacing:1px;text-transform:uppercase;padding:13px 18px;
+  border-radius:10px;border:1.5px solid var(--border);
+  background:var(--card2);color:var(--text);cursor:pointer;
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn:active{transform:scale(.97);}
+.btn.full{width:100%;}
+.btn.accent{background:var(--accent);color:#000;border-color:var(--accent);}
+.btn.green{background:var(--green);color:#000;border-color:var(--green);}
+.btn.red{background:transparent;color:var(--red);border-color:rgba(224,85,85,.3);}
+.btn.sm{padding:8px 14px;font-size:10px;border-radius:8px;}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+ 
+.msg{padding:11px 14px;border-radius:8px;font-size:11px;margin-top:12px;display:none;}
+.msg.err{background:rgba(224,85,85,.1);border:1px solid rgba(224,85,85,.2);color:var(--red);}
+.msg.show{display:block;}
+ 
+/* ── DASHBOARD ── */
+#pg-dash{display:none;animation:up .3s ease both;}
+ 
+/* Header */
+.hdr{
+  background:var(--card);border-bottom:1px solid var(--border);
+  padding:16px 20px;display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:10;
+}
+.hdr-logo{font-family:'Playfair Display',serif;font-size:20px;color:#fff;}
+.hdr-logo span{color:var(--accent);font-style:italic;}
+.hdr-badge{font-size:9px;letter-spacing:1.5px;padding:3px 8px;border:1px solid var(--border2);color:var(--muted2);border-radius:4px;}
+.hdr-right{margin-left:auto;display:flex;gap:8px;}
+ 
+/* Main content */
+.main{padding:20px;display:flex;flex-direction:column;gap:20px;max-width:600px;margin:0 auto;width:100%;}
+ 
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 12px;text-align:center;}
+.stat-n{font-size:26px;font-weight:500;color:#fff;line-height:1;}
+.stat-l{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-top:5px;}
+ 
+/* Section */
+.sec{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.sec-head{
+  padding:14px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sec-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);display:flex;align-items:center;gap:8px;}
+.sec-title::before{content:'';width:3px;height:12px;background:var(--accent);border-radius:2px;}
+.sec-body{padding:16px;}
+ 
+/* Form row */
+.form-grid{display:flex;flex-direction:column;gap:12px;}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+ 
+/* Preview code */
+.code-preview-box{
+  background:#0f0f0f;border:1.5px solid var(--border);border-radius:10px;
+  padding:14px;text-align:center;margin-top:4px;
+}
+.cpb-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.cpb-code{font-size:20px;font-weight:500;letter-spacing:3px;color:var(--accent);}
+ 
+/* Generated box */
+.gen-box{
+  background:rgba(232,160,32,.06);border:1.5px solid rgba(232,160,32,.3);
+  border-radius:12px;padding:16px;margin-top:14px;display:none;
+}
+.gen-box-title{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+.gen-code{font-size:24px;font-weight:500;letter-spacing:3px;color:#fff;margin-bottom:8px;}
+.gen-info{font-size:11px;color:var(--muted2);line-height:1.9;}
+.gen-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+ 
+/* Code list */
+.code-item{
+  border-bottom:1px solid var(--border);padding:14px 16px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.code-item:last-child{border-bottom:none;}
+.code-row1{display:flex;align-items:center;gap:8px;}
+.code-str{font-size:14px;font-weight:500;letter-spacing:2px;color:var(--accent);}
+.badge{display:inline-flex;align-items:center;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:20px;}
+.badge.on{background:rgba(61,186,126,.12);color:var(--green);border:1px solid rgba(61,186,126,.25);}
+.badge.off{background:rgba(224,85,85,.1);color:var(--red);border:1px solid rgba(224,85,85,.2);}
+.code-name{font-size:12px;color:#fff;}
+.code-meta{font-size:10px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;}
+.code-actions{display:flex;gap:7px;margin-top:4px;}
+ 
+/* Search */
+.search-box{
+  font-family:'DM Mono',monospace;font-size:14px;
+  background:#0f0f0f;border:1.5px solid var(--border);color:var(--text);
+  padding:12px 14px;border-radius:10px;outline:none;width:100%;
+  transition:border-color .2s;-webkit-appearance:none;
+}
+.search-box:focus{border-color:var(--accent);}
+.search-box::placeholder{color:#333;}
+ 
+.empty{padding:32px;text-align:center;color:var(--muted);font-size:11px;}
+ 
+/* Toast */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);
+  background:var(--card);border:1px solid var(--border2);
+  border-bottom:3px solid var(--accent);
+  padding:12px 20px;font-size:12px;border-radius:10px;
+  white-space:nowrap;opacity:0;transition:all .3s;z-index:999;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+</style>
+</head>
+<body>
+ 
+<!-- LOGIN PAGE -->
+<div id="pg-login">
+  <div class="login-inner">
+    <div class="logo-row">
+      <div class="logo">String<span>Art</span></div>
+      <div class="logo-badge">Admin Paneli</div>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label>Admin Şifresi</label>
+        <input type="password" id="ap" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter')adminLogin()">
+      </div>
+      <button class="btn full accent" onclick="adminLogin()">Giriş →</button>
+      <div class="msg err" id="admin-msg"></div>
+    </div>
+  </div>
+</div>
+ 
+<!-- DASHBOARD PAGE -->
+<div id="pg-dash">
+  <div class="hdr">
+    <div class="hdr-logo">String<span>Art</span></div>
+    <div class="hdr-badge">Admin</div>
+    <div class="hdr-right">
+      <button class="btn sm" onclick="loadCodes()">↻</button>
+      <button class="btn sm red" onclick="adminOut()">Çıkış</button>
+    </div>
+  </div>
+ 
+  <div class="main">
+ 
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="st-total">—</div><div class="stat-l">Toplam</div></div>
+      <div class="stat"><div class="stat-n" id="st-active" style="color:var(--green)">—</div><div class="stat-l">Aktif</div></div>
+      <div class="stat"><div class="stat-n" id="st-uses" style="color:var(--accent)">—</div><div class="stat-l">Giriş</div></div>
+    </div>
+ 
+    <!-- CREATE CODE -->
+    <div class="sec">
+      <div class="sec-head">
+        <div class="sec-title">Yeni Kod Oluştur</div>
+      </div>
+      <div class="sec-body">
+        <div class="form-grid">
+          <div class="field" style="margin:0">
+            <label>Ad Soyad</label>
+            <input type="text" id="new-name" placeholder="Ahmet Yılmaz"
+              autocapitalize="words" oninput="previewCode()">
+          </div>
+          <div class="form-row-2">
+            <div class="field" style="margin:0">
+              <label>Yıl</label>
+              <input type="text" id="new-year" value="2025" maxlength="4" inputmode="numeric" oninput="previewCode()">
+            </div>
+            <div class="field" style="margin:0">
+              <label>Geçerlilik</label>
+              <select id="new-exp">
+                <option value="never">Süresiz</option>
+                <option value="7">7 Gün</option>
+                <option value="30">30 Gün</option>
+                <option value="90">90 Gün</option>
+                <option value="365">1 Yıl</option>
+              </select>
+            </div>
+          </div>
+ 
+          <div class="code-preview-box">
+            <div class="cpb-label">Kod Önizleme</div>
+            <div class="cpb-code" id="code-prev">—</div>
+          </div>
+ 
+          <button class="btn full green" onclick="createCode()">+ Kod Oluştur</button>
+        </div>
+ 
+        <!-- Generated -->
+        <div class="gen-box" id="gen-box">
+          <div class="gen-box-title">✓ Kod Oluşturuldu — Kullanıcıya Gönderin</div>
+          <div class="gen-code" id="gen-code"></div>
+          <div class="gen-info" id="gen-info"></div>
+          <div class="gen-btns">
+            <button class="btn sm accent" onclick="copyCode()">📋 Kopyala</button>
+            <button class="btn sm" onclick="copyShare()">📤 Paylaşım Metni</button>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- CODE LIST -->
+    <div class="sec">
+      <div class="sec-head">
+        <div class="sec-title">Erişim Kodları</div>
+        <span id="code-count" style="font-size:10px;color:var(--muted)">— kayıt</span>
+      </div>
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+        <input class="search-box" type="search" placeholder="Ad veya kod ara..."
+          oninput="filterCodes(this.value)">
+      </div>
+      <div id="codes-list">
+        <div class="empty">Yükleniyor...</div>
+      </div>
+    </div>
+ 
+  </div>
+</div>
+ 
+<div class="toast" id="toast"></div>
+ 
+<script>
+const ADMIN_PASS = 'lemsa2026'; // DEĞİŞTİRİN!
+let fbReady = false;
+let allCodes = [];
+let lastCode = '', lastName = '';
+ 
+window.addEventListener('fb-ready', () => {
+  fbReady = true;
+  if(sessionStorage.getItem('sa_admin')) showDash();
+});
+ 
+function adminLogin(){
+  const p = document.getElementById('ap').value;
+  if(p === ADMIN_PASS){ sessionStorage.setItem('sa_admin','1'); showDash(); }
+  else{ const m=document.getElementById('admin-msg'); m.textContent='Yanlış şifre.'; m.classList.add('show'); }
+}
+function adminOut(){ sessionStorage.removeItem('sa_admin'); location.reload(); }
+function showDash(){
+  document.getElementById('pg-login').style.display='none';
+  document.getElementById('pg-dash').style.display='block';
+  loadCodes();
+}
+ 
+// ── CODE GENERATION ──
+function nameToCode(name, year){
+  const c = (name||'').toUpperCase()
+    .replace(/[ğ]/gi,'G').replace(/[ü]/gi,'U').replace(/[ş]/gi,'S')
+    .replace(/[ı]/gi,'I').replace(/[ö]/gi,'O').replace(/[ç]/gi,'C')
+    .replace(/[^A-Z0-9\s]/g,'').trim().split(/\s+/)[0].substring(0,8);
+  const yr = (year||2025).toString().slice(-4);
+  const rand = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g,'').substring(0,2);
+  return `${c}-${yr}${rand}`;
+}
+ 
+function previewCode(){
+  const name = document.getElementById('new-name').value;
+  const year = document.getElementById('new-year').value;
+  document.getElementById('code-prev').textContent = name.trim() ? nameToCode(name, year) : '—';
+}
+ 
+async function createCode(){
+  if(!fbReady){ toast('Firebase bağlantısı yok'); return; }
+  const name = document.getElementById('new-name').value.trim();
+  const year = document.getElementById('new-year').value || '2025';
+  const exp  = document.getElementById('new-exp').value;
+  if(!name){ toast('Ad soyad girin ❌'); return; }
+ 
+  const code = document.getElementById('code-prev').textContent;
+  if(code === '—'){ toast('Önce ad girin'); return; }
+ 
+  let expires_at = null;
+  if(exp !== 'never'){ const d=new Date(); d.setDate(d.getDate()+parseInt(exp)); expires_at=d; }
+ 
+  try{
+    await window._setDoc(window._doc(window._db,'access_codes',code),{
+      name, code, active:true,
+      created_at: window._ts(),
+      expires_at, use_count:0, last_used:null,
+    });
+    lastCode = code; lastName = name;
+    document.getElementById('gen-code').textContent = code;
+    document.getElementById('gen-info').innerHTML =
+      `Ad: <strong style="color:#fff">${name}</strong><br>` +
+      `Geçerlilik: <strong style="color:#fff">${exp==='never'?'Süresiz':exp+' gün'}</strong>` +
+      (expires_at ? `<br>Son tarih: <strong style="color:#fff">${expires_at.toLocaleDateString('tr-TR')}</strong>` : '');
+    document.getElementById('gen-box').style.display='block';
+    document.getElementById('new-name').value='';
+    document.getElementById('code-prev').textContent='—';
+    toast('Kod oluşturuldu ✓'); loadCodes();
+  }catch(e){ toast('Hata: '+e.message); }
+}
+ 
+function copyCode(){
+  navigator.clipboard.writeText(lastCode).then(()=>toast('Kod kopyalandı ✓')).catch(()=>fallbackCopy(lastCode));
+}
+function copyShare(){
+  const txt = `Merhaba ${lastName}! 🎨\n\nStringArt Studio erişim bilgileriniz:\n\n🔗 Site: https://YOUR-SITE.netlify.app\n👤 Ad: ${lastName}\n🔑 Kod: ${lastCode}\n\nGiriş ekranında adınızı ve kodu girerek uygulamaya erişebilirsiniz.`;
+  navigator.clipboard.writeText(txt).then(()=>toast('Paylaşım metni kopyalandı ✓')).catch(()=>fallbackCopy(txt));
+}
+function fallbackCopy(txt){
+  const el=document.createElement('textarea');el.value=txt;
+  document.body.appendChild(el);el.select();document.execCommand('copy');
+  document.body.removeChild(el);toast('Kopyalandı ✓');
+}
+ 
+// ── LOAD CODES ──
+async function loadCodes(){
+  if(!fbReady) return;
+  try{
+    const q    = window._q(window._col(window._db,'access_codes'),window._ob('created_at','desc'));
+    const snap = await window._getDocs(q);
+    allCodes=[]; snap.forEach(d=>allCodes.push({id:d.id,...d.data()}));
+    renderList(allCodes); updateStats(allCodes);
+  }catch(e){ toast('Yükleme hatası'); }
+}
+ 
+function updateStats(codes){
+  document.getElementById('st-total').textContent  = codes.length;
+  document.getElementById('st-active').textContent = codes.filter(c=>c.active).length;
+  document.getElementById('st-uses').textContent   = codes.reduce((s,c)=>s+(c.use_count||0),0);
+}
+ 
+function renderList(codes){
+  const el = document.getElementById('codes-list');
+  document.getElementById('code-count').textContent = codes.length + ' kayıt';
+  if(!codes.length){ el.innerHTML='<div class="empty">Henüz kod yok.</div>'; return; }
+  el.innerHTML = codes.map(c => {
+    const exp     = c.expires_at ? (c.expires_at.toDate?c.expires_at.toDate():new Date(c.expires_at)) : null;
+    const expired = exp && exp < new Date();
+    const lastUsed= c.last_used  ? (c.last_used.toDate?c.last_used.toDate():new Date(c.last_used))   : null;
+    const status  = expired ? 'off' : c.active ? 'on' : 'off';
+    const statusTxt = expired ? 'Süresi Doldu' : c.active ? 'Aktif' : 'Pasif';
+    return `<div class="code-item">
+      <div class="code-row1">
+        <span class="code-str">${c.code}</span>
+        <span class="badge ${status}">${statusTxt}</span>
+      </div>
+      <div class="code-name">${c.name||'—'}</div>
+      <div class="code-meta">
+        <span>Giriş: ${c.use_count||0}×</span>
+        <span>Son: ${lastUsed?lastUsed.toLocaleDateString('tr-TR'):'—'}</span>
+        <span>Geçer: ${exp?exp.toLocaleDateString('tr-TR'):'Süresiz'}</span>
+      </div>
+      <div class="code-actions">
+        <button class="btn sm" onclick="toggleCode('${c.id}',${c.active})">${c.active?'Pasifleştir':'Aktifleştir'}</button>
+        <button class="btn sm red" onclick="deleteCode('${c.id}','${c.name||c.id}')">Sil</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+ 
+function filterCodes(q){
+  const lq=q.toLowerCase();
+  renderList(lq ? allCodes.filter(c=>(c.code||'').toLowerCase().includes(lq)||(c.name||'').toLowerCase().includes(lq)) : allCodes);
+}
+ 
+async function toggleCode(id, cur){
+  try{ await window._upDoc(window._doc(window._db,'access_codes',id),{active:!cur}); toast((cur?'Pasifleştirildi':'Aktifleştirildi')+' ✓'); loadCodes(); }
+  catch(e){ toast('Hata ❌'); }
+}
+async function deleteCode(id, name){
+  if(!confirm(`"${name}" silinsin mi?`)) return;
+  try{ await window._delDoc(window._doc(window._db,'access_codes',id)); toast('Silindi ✓'); loadCodes(); }
+  catch(e){ toast('Hata ❌'); }
+}
+ 
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
